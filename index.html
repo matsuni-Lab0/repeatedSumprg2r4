@@ -1,0 +1,1066 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Aコード トレース学習（やさしく学ぼう）</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700;800&display=swap');
+
+    :root{
+      --bg-start: #f0f4ff;
+      --bg-end: #e8f0fe;
+      --card-bg: #ffffff;
+      --text: #2d3748;
+      --text-muted: #5a6b85;
+      --primary: #5b8ff9;
+      --primary-dark: #4a7dd9;
+      --accent: #ff9a56;
+      --success: #52c97e;
+      --success-dark: #3db56a;
+      --danger: #ff6b6b;
+      --danger-dark: #e85555;
+      --warning: #ffd93d;
+      --info: #74c0fc;
+      --border: #d1dce8;
+      --shadow: rgba(45, 55, 72, 0.12);
+      --shadow-hover: rgba(45, 55, 72, 0.2);
+      --highlight: #fff4e6;
+      --pointer: #ff9a56;
+    }
+
+    *{
+      box-sizing:border-box;
+      margin:0;
+      padding:0;
+    }
+
+    body{
+      font-family: 'M PLUS Rounded 1c', 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', sans-serif;
+      color: var(--text);
+      background: linear-gradient(135deg, var(--bg-start) 0%, var(--bg-end) 100%) fixed;
+      line-height: 1.7;
+    }
+
+    header{
+      padding: 16px 20px;
+      background: var(--card-bg);
+      border-bottom: 2px solid var(--border);
+      box-shadow: 0 2px 8px var(--shadow);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .header-content{
+      max-width: 1400px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .header-icon{
+      width: 36px;
+      height: 36px;
+      background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      flex-shrink: 0;
+    }
+
+    .title{
+      font-weight: 800;
+      font-size: 18px;
+      color: var(--primary);
+      letter-spacing: 0.02em;
+    }
+
+    .wrap{
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 20px;
+      display: grid;
+      grid-template-columns: 1fr 1.3fr 0.9fr;
+      gap: 20px;
+      min-height: calc(100dvh - 90px);
+    }
+
+    @media (max-width: 1000px){
+      .wrap{ 
+        grid-template-columns: 1fr; 
+        gap: 16px;
+      }
+    }
+
+    .panel{
+      background: var(--card-bg);
+      border-radius: 20px;
+      box-shadow: 0 4px 16px var(--shadow);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: box-shadow 0.3s ease;
+    }
+
+    .panel:hover{
+      box-shadow: 0 6px 24px var(--shadow-hover);
+    }
+
+    .panel h2{
+      margin: 0;
+      padding: 16px 20px;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+      background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+      border-bottom: 2px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .panel h2::before{
+      content: "●";
+      color: var(--primary);
+      font-size: 12px;
+    }
+
+    .panel .content{
+      padding: 20px;
+      flex: 1;
+      overflow: auto;
+    }
+
+    .codeBox{
+      background: linear-gradient(135deg, #fafbfc 0%, #f6f8fa 100%);
+      border-radius: 16px;
+      border: 2px solid var(--border);
+      overflow: hidden;
+      box-shadow: inset 0 2px 4px rgba(0,0,0,0.03);
+    }
+
+    .codeLine{
+      display: flex;
+      gap: 12px;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      font-size: 14px;
+      line-height: 1.6;
+      align-items: flex-start;
+      transition: all 0.2s ease;
+    }
+
+    .codeLine:last-child{ 
+      border-bottom: none; 
+    }
+
+    .codeLine:hover{
+      background: rgba(91, 143, 249, 0.04);
+    }
+
+    .ptr{
+      width: 28px;
+      height: 20px;
+      margin-top: 2px;
+      opacity: 0;
+      user-select: none;
+      flex: 0 0 auto;
+      position: relative;
+      transition: opacity 0.2s ease;
+    }
+
+    .ptr::before{
+      content: "";
+      position: absolute;
+      left: 8px;
+      top: 3px;
+      width: 0;
+      height: 0;
+      border-top: 7px solid transparent;
+      border-bottom: 7px solid transparent;
+      border-left: 12px solid var(--pointer);
+      filter: drop-shadow(0 0 4px rgba(255, 154, 86, 0.4));
+    }
+
+    .codeLine.active{
+      background: linear-gradient(135deg, var(--highlight) 0%, rgba(255, 244, 230, 0.6) 100%);
+      border-left: 3px solid var(--accent);
+      padding-left: 13px;
+    }
+
+    .codeLine.active .ptr{ 
+      opacity: 1;
+      animation: pointer-pulse 1.5s ease-in-out infinite;
+    }
+
+    @keyframes pointer-pulse {
+      0%, 100% { transform: translateX(0); }
+      50% { transform: translateX(4px); }
+    }
+
+    .ln{
+      color: var(--text-muted);
+      font-weight: 500;
+      width: 44px;
+      flex: 0 0 auto;
+      user-select: none;
+      font-size: 13px;
+    }
+
+    .tx{ 
+      flex: 1;
+      font-weight: 500;
+    }
+
+    .tx.indent{ 
+      padding-left: 20px;
+      position: relative;
+    }
+
+    .tx.indent::before{
+      content: "\2937";
+      position: absolute;
+      left: 0;
+      color: var(--text-muted);
+      opacity: 0.5;
+    }
+
+    .navRow{
+      display: flex;
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    button{
+      border: none;
+      padding: 14px 20px;
+      border-radius: 14px;
+      color: white;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 15px;
+      font-family: inherit;
+      transition: all 0.2s ease;
+      box-shadow: 0 2px 8px var(--shadow);
+      position: relative;
+      overflow: hidden;
+    }
+
+    button::before{
+      content: "";
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 0;
+      height: 0;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.3);
+      transform: translate(-50%, -50%);
+      transition: width 0.3s ease, height 0.3s ease;
+    }
+
+    button:hover::before{
+      width: 300px;
+      height: 300px;
+    }
+
+    button:hover{
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px var(--shadow-hover);
+    }
+
+    button:active{
+      transform: translateY(0);
+    }
+
+    button.primary{
+      background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+    }
+
+    button.btnGood{
+      background: linear-gradient(135deg, var(--success) 0%, var(--success-dark) 100%);
+      flex: 1;
+    }
+
+    button.btnDanger{
+      background: linear-gradient(135deg, var(--danger) 0%, var(--danger-dark) 100%);
+      flex: 1;
+    }
+
+    button:disabled{
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none !important;
+    }
+
+    button:disabled:hover{
+      box-shadow: 0 2px 8px var(--shadow);
+    }
+
+    .grid{ 
+      display: grid;
+      gap: 14px;
+    }
+
+    .varsRow{
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 14px;
+    }
+
+    @media (max-width: 1000px){
+      .varsRow{ 
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card{
+      padding: 16px;
+      border-radius: 16px;
+      border: 2px solid var(--border);
+      background: linear-gradient(135deg, #fafbfc 0%, #ffffff 100%);
+      transition: all 0.3s ease;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+    }
+
+    .card:hover{
+      box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    }
+
+    .card.active{
+      border-color: var(--accent);
+      background: linear-gradient(135deg, var(--highlight) 0%, #ffffff 100%);
+      box-shadow: 0 4px 16px rgba(255, 154, 86, 0.2);
+      animation: card-glow 2s ease-in-out infinite;
+    }
+
+    @keyframes card-glow {
+      0%, 100% { box-shadow: 0 4px 16px rgba(255, 154, 86, 0.2); }
+      50% { box-shadow: 0 6px 20px rgba(255, 154, 86, 0.35); }
+    }
+
+    .label{
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    input[type="text"]{
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 2px solid var(--border);
+      background: white;
+      color: var(--text);
+      font-size: 16px;
+      font-weight: 600;
+      font-family: inherit;
+      outline: none;
+      transition: all 0.2s ease;
+    }
+
+    input[type="text"]:focus{
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(91, 143, 249, 0.1);
+    }
+
+    input[type="text"]:disabled{
+      opacity: 0.5;
+      cursor: not-allowed;
+      background: #f8f9fa;
+    }
+
+    .actions{
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .condBox{
+      padding: 18px;
+      border-radius: 16px;
+      border: 2px solid var(--info);
+      background: linear-gradient(135deg, #e7f5ff 0%, #d0ebff 100%);
+      display: none;
+      box-shadow: 0 4px 12px rgba(116, 192, 252, 0.2);
+    }
+
+    .condBox.show{ 
+      display: block;
+      animation: slideIn 0.3s ease;
+    }
+
+    @keyframes slideIn {
+      from {
+        opacity: 0;
+        transform: translateY(-10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .condTitle{
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 700;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .condButtons{
+      display: flex;
+      gap: 12px;
+    }
+
+    .condButtons button{
+      flex: 1;
+    }
+
+    .msg{
+      margin-top: 12px;
+      padding: 16px 18px;
+      border-radius: 16px;
+      border: 2px solid var(--border);
+      background: white;
+      font-size: 13px;
+      line-height: 1.6;
+      white-space: pre-line;
+      font-weight: 500;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+      word-wrap: break-word;
+      overflow-wrap: break-word;
+    }
+
+    .msg.ok{
+      border-color: var(--success);
+      background: linear-gradient(135deg, #ebfbee 0%, #d3f9d8 100%);
+      color: #2b8a3e;
+    }
+
+    .msg.ok::before{
+      content: "\2713 ";
+    }
+
+    .msg.ng{
+      border-color: var(--danger);
+      background: linear-gradient(135deg, #fff5f5 0%, #ffe3e3 100%);
+      color: #c92a2a;
+    }
+
+    .msg.ng::before{
+      content: "\2717 ";
+    }
+
+    .msg.warn{
+      border-color: var(--warning);
+      background: linear-gradient(135deg, #fff9db 0%, #ffec99 100%);
+      color: #e67700;
+    }
+
+    .msg.warn::before{
+      content: "\261E ";
+    }
+
+    table{
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      border-radius: 16px;
+      border: 2px solid var(--border);
+      overflow: hidden;
+      background: white;
+      font-size: 14px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+    }
+
+    thead th{
+      text-align: left;
+      padding: 14px 16px;
+      font-weight: 700;
+      color: var(--text);
+      background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+      border-bottom: 2px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 1;
+    }
+
+    tbody td{
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      font-weight: 500;
+    }
+
+    tbody tr:last-child td{
+      border-bottom: none;
+    }
+
+    tbody tr:hover{
+      background: rgba(91, 143, 249, 0.04);
+    }
+
+    .right{
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      font-weight: 600;
+    }
+
+    .note{
+      margin-top: 14px;
+      padding: 12px 16px;
+      font-size: 13px;
+      color: var(--text-muted);
+      line-height: 1.6;
+      background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+
+    .resultBox{
+      margin-top: 12px;
+      padding: 20px;
+      border-radius: 16px;
+      border: 2px solid var(--success);
+      background: linear-gradient(135deg, #ebfbee 0%, #d3f9d8 100%);
+      box-shadow: 0 4px 16px rgba(82, 201, 126, 0.2);
+      animation: resultFadeIn 0.5s ease;
+    }
+
+    @keyframes resultFadeIn {
+      from {
+        opacity: 0;
+        transform: scale(0.95);
+      }
+      to {
+        opacity: 1;
+        transform: scale(1);
+      }
+    }
+
+    .resultBox .resultTitle{
+      font-size: 13px;
+      font-weight: 700;
+      color: #2b8a3e;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .resultBox .resultValue{
+      font-size: 28px;
+      font-weight: 800;
+      color: #2b8a3e;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .emoji-helper{
+      display: inline-block;
+      margin-right: 4px;
+    }
+  </style>
+</head>
+<body>
+<header>
+  <div class="header-content">
+    <div class="header-icon">&#128218;</div>
+    <div class="title">Aコード：トレース学習（やさしく学ぼう）</div>
+  </div>
+</header>
+
+<div class="wrap">
+  <section class="panel" aria-label="code">
+    <h2>コード（A）</h2>
+    <div class="content">
+      <div class="codeBox">
+        <div class="codeLine" data-line="1"><div class="ptr"></div><div class="ln">(1)</div><div class="tx">a = 4</div></div>
+        <div class="codeLine" data-line="2"><div class="ptr"></div><div class="ln">(2)</div><div class="tx">sum = 0</div></div>
+        <div class="codeLine" data-line="3"><div class="ptr"></div><div class="ln">(3)</div><div class="tx">i = 1</div></div>
+        <div class="codeLine" data-line="4"><div class="ptr"></div><div class="ln">(4)</div><div class="tx">i &le; a の間くり返す：</div></div>
+        <div class="codeLine" data-line="5"><div class="ptr"></div><div class="ln">(5)</div><div class="tx indent">sum = sum + i</div></div>
+        <div class="codeLine" data-line="6"><div class="ptr"></div><div class="ln">(6)</div><div class="tx indent">i = i + 1</div></div>
+        <div class="codeLine" data-line="7"><div class="ptr"></div><div class="ln">(7)</div><div class="tx">表示する(sum)</div></div>
+      </div>
+
+      <div class="navRow">
+        <button id="backBtn">&#8678; 戻る</button>
+      </div>
+
+      <div class="note">
+        進めるには「決定」ボタンを押してね！<br>
+        変数に値を入れたら「決定」で次に進むよ。
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" aria-label="center">
+    <h2>操作パネル</h2>
+    <div class="content">
+      <div class="grid">
+        <div class="varsRow">
+          <div class="card" id="cardA">
+            <div class="label">変数 a</div>
+            <input id="varA" type="text" inputmode="numeric" autocomplete="off" placeholder="数字を入力" />
+          </div>
+          <div class="card" id="cardI">
+            <div class="label">変数 i</div>
+            <input id="varI" type="text" inputmode="numeric" autocomplete="off" placeholder="数字を入力" />
+          </div>
+          <div class="card" id="cardSum">
+            <div class="label">変数 sum</div>
+            <input id="varSum" type="text" inputmode="numeric" autocomplete="off" placeholder="数字を入力" />
+          </div>
+        </div>
+
+        <div class="actions">
+          <button class="btnGood" id="decideBtn">&#10004; 決定</button>
+          <button class="btnDanger" id="resetBtn">&#8634; 最初からやり直す</button>
+        </div>
+
+        <div class="condBox" id="condBox">
+          <div class="condTitle">条件判定：i &le; a は成り立つかな？</div>
+          <div class="condButtons">
+            <button class="primary" id="yesBtn">&⃝ はい</button>
+            <button class="primary" id="noBtn">&times; いいえ</button>
+          </div>
+        </div>
+
+        <div id="message" class="msg warn">最初は (1) の変数 a に 4 を入れて「決定」を押してね！</div>
+
+        <div id="resultBox" class="resultBox" style="display:none;">
+          <div class="resultTitle">実行結果</div>
+          <div class="resultValue" id="resultValue">10</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" aria-label="trace">
+    <h2>トレース表</h2>
+    <div class="content">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:80px;">回数</th>
+            <th class="right">i</th>
+            <th class="right">sum</th>
+          </tr>
+        </thead>
+        <tbody id="traceBody"></tbody>
+      </table>
+      <div class="note" id="resultNote"></div>
+    </div>
+  </section>
+</div>
+
+<script>
+(() => {
+  const STORAGE_KEY = "traceA_v84_gentle";
+  const FIXED_A = 4;
+
+  const initial = {
+    a: null,
+    i: null,
+    sum: null,
+    traceStep: 0,
+    rows: [],
+    pointer: 1,
+    waiting: "aInit",
+    finished: false
+  };
+
+  const els = {
+    codeLines: Array.from(document.querySelectorAll(".codeLine")),
+    backBtn: document.getElementById("backBtn"),
+    resetBtn: document.getElementById("resetBtn"),
+    decideBtn: document.getElementById("decideBtn"),
+    yesBtn: document.getElementById("yesBtn"),
+    noBtn: document.getElementById("noBtn"),
+    condBox: document.getElementById("condBox"),
+    message: document.getElementById("message"),
+    resultBox: document.getElementById("resultBox"),
+    resultValue: document.getElementById("resultValue"),
+    traceBody: document.getElementById("traceBody"),
+    resultNote: document.getElementById("resultNote"),
+    varA: document.getElementById("varA"),
+    varI: document.getElementById("varI"),
+    varSum: document.getElementById("varSum"),
+    cardA: document.getElementById("cardA"),
+    cardI: document.getElementById("cardI"),
+    cardSum: document.getElementById("cardSum"),
+  };
+
+  let state = load() ?? clone(initial);
+
+  let msgLockUntil = 0;
+  function setMsg(type, text, lockMs = 0){
+    const now = Date.now();
+    if(now < msgLockUntil && lockMs === 0) return;
+    els.message.classList.remove("ok","ng","warn");
+    els.message.classList.add(type);
+    els.message.textContent = text;
+    if(lockMs > 0) msgLockUntil = now + lockMs;
+  }
+
+  function setResultBox(show, value=""){
+    els.resultBox.style.display = show ? "block" : "none";
+    if(show) els.resultValue.textContent = value;
+  }
+
+  function clone(obj){ return JSON.parse(JSON.stringify(obj)); }
+  function save(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+  function load(){
+    try{
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if(!raw) return null;
+      return JSON.parse(raw);
+    }catch(e){ return null; }
+  }
+
+  function hasFullWidthDigits(str){ return /[０-９]/.test(str); }
+  function isHalfWidthInt(str){
+    if(typeof str !== "string") return false;
+    const t = str.trim();
+    if(t === "") return false;
+    return /^-?\d+$/.test(t);
+  }
+
+  function showCond(show){
+    els.condBox.classList.toggle("show", show);
+  }
+
+  function clearActive(){
+    els.cardA.classList.remove("active");
+    els.cardI.classList.remove("active");
+    els.cardSum.classList.remove("active");
+  }
+
+  function setInputsEnabled({i=false, sum=false, a=false}){
+    els.varA.disabled = !a;
+    els.varI.disabled = !i;
+    els.varSum.disabled = !sum;
+  }
+
+  function enterCondAuto(){
+    state.pointer = 4;
+    state.waiting = "cond";
+    save();
+    setMsg("warn","(4) くり返しの判定だよ！\n「i &le; a」は成り立つかな？（はい／いいえ）を選んでね。");
+    render();
+  }
+
+  function render(){
+    els.codeLines.forEach(el => {
+      const ln = Number(el.dataset.line);
+      el.classList.toggle("active", ln === state.pointer);
+    });
+
+    els.traceBody.innerHTML = "";
+    for(const r of state.rows){
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td>${r.step}回目</td>
+        <td class="right">${r.i}</td>
+        <td class="right">${r.sum}</td>
+      `;
+      els.traceBody.appendChild(tr);
+    }
+
+    if(state.a !== null) els.varA.value = String(state.a);
+
+    clearActive();
+    const w = state.waiting;
+
+    showCond(w === "cond");
+    els.backBtn.disabled = (state.pointer === 1) || state.finished;
+    els.decideBtn.disabled = state.finished;
+
+    if(w === "aInit"){
+      els.cardA.classList.add("active");
+      setInputsEnabled({a:true});
+    }else if(w === "sumInit"){
+      els.cardSum.classList.add("active");
+      setInputsEnabled({sum:true});
+    }else if(w === "iInit"){
+      els.cardI.classList.add("active");
+      setInputsEnabled({i:true});
+    }else if(w === "sumUpdate"){
+      els.cardSum.classList.add("active");
+      setInputsEnabled({sum:true});
+    }else if(w === "iUpdate"){
+      els.cardI.classList.add("active");
+      setInputsEnabled({i:true});
+    }else{
+      setInputsEnabled({a:false, i:false, sum:false});
+    }
+
+    if(state.finished){
+      setResultBox(true, state.sum);
+      els.resultNote.innerHTML = "終了！表示する(sum) で <b>" + state.sum + "</b> が出たよ";
+    }else{
+      setResultBox(false);
+      els.resultNote.textContent = "";
+    }
+  }
+
+  function decideOrAdvance(){
+    if(state.finished){
+      setMsg("warn","もう終わっているよ！\n「最初からやり直す」で新しくスタートできるよ。");
+      return;
+    }
+
+    if(state.waiting === "cond"){
+      setMsg("warn","(4) は「はい／いいえ」で答えてね！");
+      return;
+    }
+
+    if(state.waiting){
+      doInputDecide();
+      return;
+    }
+
+    setMsg("warn","この行は入力が必要だよ。数字を入れて「決定」を押してね。");
+  }
+
+  function doInputDecide(){
+    const w = state.waiting;
+
+    if(hasFullWidthDigits(els.varA.value) || hasFullWidthDigits(els.varI.value) || hasFullWidthDigits(els.varSum.value)){
+      setMsg("ng","数字は半角で入力してね！（全角はNGだよ）", 1800);
+      return;
+    }
+
+    if(w === "aInit"){
+      const aStr = els.varA.value.trim();
+      if(!isHalfWidthInt(aStr)){ setMsg("warn","数字を入力してね！"); return; }
+      const aNum = Number(aStr);
+
+      if(aNum !== FIXED_A){
+        setMsg("warn","a は 4 に決まっているよ！\n（この教材では a=4 で練習するんだ）", 2500);
+        state.a = FIXED_A;
+        els.varA.value = String(FIXED_A);
+      }else{
+        state.a = FIXED_A;
+      }
+
+      state.pointer = 2;
+      state.waiting = "sumInit";
+      save();
+      els.varSum.value = "";
+      setMsg("warn","(2) sum = 0\n変数 sum に 0 を入れて「決定」を押してね！");
+      render();
+      els.varSum.focus();
+      return;
+    }
+
+    if(w === "sumInit"){
+      const s = els.varSum.value.trim();
+      if(!isHalfWidthInt(s)){ setMsg("warn","数字を入力してね！"); return; }
+      const sumInput = Number(s);
+      if(sumInput !== 0){ 
+        setMsg("ng","あれれ、sum の初期値は 0 だよ！もう一度確認してみて。"); 
+        return; 
+      }
+
+      state.sum = 0;
+      state.pointer = 3;
+      state.waiting = "iInit";
+      save();
+      els.varI.value = "";
+      setMsg("warn","(3) i = 1\n変数 i に 1 を入れて「決定」を押してね！");
+      render();
+      els.varI.focus();
+      return;
+    }
+
+    if(w === "iInit"){
+      const i = els.varI.value.trim();
+      if(!isHalfWidthInt(i)){ setMsg("warn","数字を入力してね！"); return; }
+      const iInput = Number(i);
+      if(iInput !== 1){ 
+        setMsg("ng","あれれ、i の初期値は 1 だよ！もう一度確認してみて。"); 
+        return; 
+      }
+
+      state.i = 1;
+      enterCondAuto();
+      return;
+    }
+
+    if(w === "sumUpdate"){
+      const s = els.varSum.value.trim();
+      if(!isHalfWidthInt(s)){ setMsg("warn","数字を入力してね！"); return; }
+      const sumInput = Number(s);
+      const expectedSum = state.sum + state.i;
+      if(sumInput !== expectedSum){ 
+        setMsg("ng",`あれれ、sum + i の計算を確認してみて！\n（今の sum は ${state.sum}、i は ${state.i} だよ）`); 
+        return; 
+      }
+
+      state.traceStep += 1;
+      state.rows.push({ step: state.traceStep, i: state.i, sum: expectedSum });
+      state.sum = expectedSum;
+
+      state.pointer = 6;
+      state.waiting = "iUpdate";
+      save();
+      els.varI.value = "";
+      setMsg("warn","(6) i = i + 1\n変数 i に「更新後の i」を入れて「決定」を押してね！");
+      render();
+      els.varI.focus();
+      return;
+    }
+
+    if(w === "iUpdate"){
+      const i = els.varI.value.trim();
+      if(!isHalfWidthInt(i)){ setMsg("warn","数字を入力してね！"); return; }
+      const iInput = Number(i);
+      const expectedI = state.i + 1;
+      if(iInput !== expectedI){ 
+        setMsg("ng",`あれれ、i + 1 の計算を確認してみて！\n（今の i は ${state.i} だよ）`); 
+        return; 
+      }
+
+      state.i = expectedI;
+      enterCondAuto();
+      return;
+    }
+  }
+
+  function answerCond(userSaysTrue){
+    if(state.waiting !== "cond") return;
+
+    const actual = (state.i <= state.a);
+    if(userSaysTrue !== actual){
+      setMsg("ng","あれれ、判定が違うみたい。\n今、i=" + state.i + "、a=" + state.a + " だよ。\n「i &le; a」をもう一度確認してみて！");
+      return;
+    }
+
+    state.waiting = null;
+    save();
+
+    if(actual){
+      state.pointer = 5;
+      state.waiting = "sumUpdate";
+      save();
+      els.varSum.value = "";
+      setMsg("warn","(5) sum = sum + i\n変数 sum に「更新後の sum」を入れて「決定」を押してね！");
+      render();
+      els.varSum.focus();
+      return;
+    }else{
+      state.pointer = 7;
+      state.finished = true;
+      save();
+      setMsg("ok","やったね！くり返しが終わったよ。\n(7) を実行して結果を表示したよ！");
+      render();
+      return;
+    }
+  }
+
+  function back(){
+    if(state.pointer === 1) return;
+
+    if(state.finished){
+      setMsg("warn","もう終わっているよ！\n「最初からやり直す」で新しくスタートできるよ。");
+      return;
+    }
+
+    if(state.waiting === "cond"){
+      state.waiting = null;
+      save();
+      setMsg("warn","(4) に戻ったよ。式を確認して、もう一度「はい／いいえ」を選んでね。");
+      render();
+      return;
+    }
+
+    if(state.waiting){
+      state.waiting = null;
+      save();
+      setMsg("warn","やり直せるよ！数字を入れて「決定」を押してね。");
+      render();
+      return;
+    }
+
+    state.pointer = Math.max(1, state.pointer - 1);
+    save();
+
+    if(state.pointer === 1){
+      state.waiting = "aInit";
+      els.varA.value = "";
+      setMsg("warn","(1) a = 4\n変数 a に 4 を入れて「決定」を押してね！");
+    }else if(state.pointer === 2){
+      state.waiting = "sumInit";
+      els.varSum.value = "";
+      setMsg("warn","(2) sum = 0\n変数 sum に 0 を入れて「決定」を押してね！");
+    }else if(state.pointer === 3){
+      state.waiting = "iInit";
+      els.varI.value = "";
+      setMsg("warn","(3) i = 1\n変数 i に 1 を入れて「決定」を押してね！");
+    }else{
+      setMsg("warn","「決定」を押して進んでね！");
+    }
+    save();
+    render();
+  }
+
+  function resetAll(){
+    state = clone(initial);
+    save();
+    els.varA.value = "";
+    els.varI.value = "";
+    els.varSum.value = "";
+    setResultBox(false);
+    setMsg("warn","最初からやり直すよ！\n(1) 変数 a に 4 を入れて「決定」を押してね！");
+    render();
+    els.varA.focus();
+  }
+
+  function attachEnter(el){
+    el.addEventListener("keydown", (e) => {
+      if(e.key === "Enter"){
+        e.preventDefault();
+        decideOrAdvance();
+      }
+    });
+  }
+
+  els.decideBtn.addEventListener("click", decideOrAdvance);
+  els.backBtn.addEventListener("click", back);
+  els.resetBtn.addEventListener("click", resetAll);
+  els.yesBtn.addEventListener("click", () => answerCond(true));
+  els.noBtn.addEventListener("click", () => answerCond(false));
+
+  attachEnter(els.varA);
+  attachEnter(els.varI);
+  attachEnter(els.varSum);
+
+  render();
+
+  if(state.pointer === 1 && state.waiting === "aInit"){
+    els.varA.value = "";
+    setMsg("warn","(1) a = 4\n変数 a に 4 を入れて「決定」を押してね！");
+    render();
+    els.varA.focus();
+  }
+
+  if(state.pointer === 4 && state.waiting !== "cond" && !state.finished){
+    enterCondAuto();
+  }
+})();
+</script>
+</body>
+</html>
